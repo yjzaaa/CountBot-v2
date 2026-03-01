@@ -490,6 +490,60 @@ async def websocket_endpoint(websocket: WebSocket):
     await handle_websocket(websocket, agent_loop=agent_loop)
 
 
+# Skill Diff WebSocket 端点
+@app.websocket("/ws/skill-diff")
+async def skill_diff_websocket(websocket: WebSocket):
+    """Skill Diff Human-in-the-Loop WebSocket 端点"""
+    from backend.modules.human_in_the_loop.websocket_handler import SkillDiffWebSocketHandler
+    from backend.modules.human_in_the_loop.service import HumanInTheLoopService
+    from pathlib import Path
+    
+    # 获取或创建 HITL 服务（存储在 app.state 中）
+    if not hasattr(websocket.app.state, 'hitl_service'):
+        from backend.utils.paths import APPLICATION_ROOT
+        backup_dir = APPLICATION_ROOT / "logs" / "skills"
+        
+        # 创建简单的 WebSocket 管理器（广播函数）
+        class SimpleWSManager:
+            def __init__(self):
+                self.connections = []
+            
+            async def broadcast(self, event: str, data: dict):
+                message = {"event": event, "data": data}
+                for conn in list(self.connections):
+                    try:
+                        await conn.send_json(message)
+                    except:
+                        pass
+            
+            def add_connection(self, ws):
+                self.connections.append(ws)
+            
+            def remove_connection(self, ws):
+                if ws in self.connections:
+                    self.connections.remove(ws)
+        
+        ws_manager = SimpleWSManager()
+        websocket.app.state.hitl_ws_manager = ws_manager
+        websocket.app.state.hitl_service = HumanInTheLoopService(
+            websocket_manager=ws_manager,
+            backup_dir=backup_dir,
+            timeout=300.0
+        )
+    
+    ws_manager = websocket.app.state.hitl_ws_manager
+    hitl_service = websocket.app.state.hitl_service
+    
+    # 添加连接到管理器
+    ws_manager.add_connection(websocket)
+    
+    handler = SkillDiffWebSocketHandler(hitl_service)
+    try:
+        await handler.handle(websocket)
+    finally:
+        ws_manager.remove_connection(websocket)
+
+
 @app.get("/api/health")
 async def health_check():
     return {"status": "ok", "version": "0.1.0"}

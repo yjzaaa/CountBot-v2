@@ -50,7 +50,15 @@
         "testing": "测试中...",
         "optional": "可选",
         "enable": "启用",
-        "disable": "禁用"
+        "disable": "禁用",
+        "saveAndConfirm": "保存并确认",
+        "reject": "拒绝",
+        "author": "作者",
+        "chars": "字符",
+        "lines": "行",
+        "preview": "预览",
+        "hide": "隐藏",
+        "name": "名称"
     },
     "app": {
         "title": "CountBot",
@@ -822,6 +830,7 @@
         "deleteError": "删除技能失败",
         "saveError": "保存技能失败",
         "cannotDeleteBuiltin": "不能删除内置技能",
+        "name": "技能名称",
         "skillName": "技能名称",
         "skillNamePlaceholder": "输入技能名称（例如：python-expert）",
         "skillNameHint": "技能名称创建后不可修改",
@@ -831,7 +840,18 @@
         "advancedOptions": "高级选项",
         "autoLoadHint": "启动时自动加载此技能",
         "requirementsPlaceholder": "输入依赖要求（例如：python, node）",
-        "add": "添加"
+        "add": "添加",
+        "diff": {
+            "title": "技能文件变更确认",
+            "before": "修改前",
+            "after": "修改后",
+            "newRequest": "技能 '{name}' 有待确认的变更",
+            "approved": "变更已确认并应用",
+            "rejected": "变更已拒绝",
+            "editPlaceholder": "在此编辑技能内容...\n\n支持 Markdown 格式：\n- **粗体** 和 *斜体*\n- `代码` 和 ```代码块```\n- 标题、列表、链接等",
+            "preview": "预览",
+            "changes": "处变更"
+        }
     },
     "cron": {
         "title": "定时任务",

@@ -48,7 +48,15 @@
         "refresh": "Refresh",
         "saveSuccess": "Saved successfully",
         "saveFailed": "Failed to save",
-        "optional": "Optional"
+        "optional": "Optional",
+        "saveAndConfirm": "Save & Confirm",
+        "reject": "Reject",
+        "author": "Author",
+        "chars": "chars",
+        "lines": "lines",
+        "preview": "Preview",
+        "hide": "Hide",
+        "name": "Name"
     },
     "time": {
         "justNow": "Just now",
@@ -785,6 +793,7 @@
         "deleteError": "Failed to delete skill",
         "saveError": "Failed to save skill",
         "cannotDeleteBuiltin": "Cannot delete builtin skills",
+        "name": "Skill Name",
         "skillName": "Skill Name",
         "skillNamePlaceholder": "Enter skill name (e.g., python-expert)",
         "skillNameHint": "Skill name cannot be changed after creation",
@@ -794,7 +803,18 @@
         "advancedOptions": "Advanced Options",
         "autoLoadHint": "Automatically load this skill on startup",
         "requirementsPlaceholder": "Enter requirement (e.g., python, node)",
-        "add": "Add"
+        "add": "Add",
+        "diff": {
+            "title": "Skill File Change Confirmation",
+            "before": "Before",
+            "after": "After",
+            "newRequest": "Skill '{name}' has pending changes",
+            "approved": "Changes approved and applied",
+            "rejected": "Changes rejected",
+            "editPlaceholder": "Edit skill content here...\n\nMarkdown supported:\n- **Bold** and *Italic*\n- `Code` and ```code blocks```\n- Headings, lists, links, etc.",
+            "preview": "Preview",
+            "changes": "changes"
+        }
     },
     "cron": {
         "title": "Scheduler",
