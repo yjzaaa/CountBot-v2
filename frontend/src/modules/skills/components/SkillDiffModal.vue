@@ -39,8 +39,9 @@
             />
             <DiffEditor
               v-else-if="isEditing"
-              v-model="editedContent"
+              :model-value="editedContent"
               :original-content="diffData?.newContent || ''"
+              @update:model-value="$emit('update:editedContent', $event)"
             />
             <div v-else class="loading-state">
               <Spinner />

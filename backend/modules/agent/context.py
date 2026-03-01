@@ -5,7 +5,7 @@ import mimetypes
 import platform
 from datetime import datetime
 from pathlib import Path
-from typing import Any, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from loguru import logger
 
@@ -254,8 +254,8 @@ class ContextBuilder:
     def _build_user_content(
         self,
         text: str,
-        media: list[str] | None
-    ) -> str | list[dict[str, Any]]:
+        media: Optional[List[str]]
+    ) -> Union[str, List[dict[str, Any]]]:
         """构建用户消息内容，可选 base64 编码的图片"""
         if not media:
             return text

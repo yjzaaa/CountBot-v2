@@ -321,29 +321,29 @@ class CostAllocationManager:
             )
 
     async def query_trend(
-        )
-
-
-def format_output(result: QueryResult, json_output: bool = False) -> str:
-    """Format query result for output"""
-    if json_output:
-        return json.dumps(
-            {
-                "success": result.success,
-                "message": result.message,
-                "query_type": result.query_type,
-                "data": result.data,
-            },
-            indent=2,
-            default=json_serializer,
-        )
-
-    if not result.success:
-        return f"Error: {result.message}"
-
-    return f"Query Type: {result.query_type}\nMessage: {result.message}\nData: {result.data}"
-
-
+        self,
+        function: str,
+        cost_text: Optional[str] = None,
+        party_type: Optional[str] = None,
+        party_value: Optional[str] = None,
+    ) -> QueryResult:
+        """Query trend data across years/scenarios"""
+        try:
+            query = """
+                SELECT year, scenario, SUM(ABS(cd.amount) * rt.rate_no) as total
+                FROM cost_database cd
+                JOIN rate_table rt ON cd.key = rt.key AND cd.year = rt.year 
+                    AND cd.scenario = rt.scenario AND cd.month = rt.month
+                WHERE cd.function = $1
+            """
+            params = [function]
+            
+            if cost_text:
+                query += " AND cd.cost_text = $" + str(len(params) + 1)
+                params.append(cost_text)
+            
+            if party_type and party_value:
+                if party_type == "cc":
 async def main():
     parser = argparse.ArgumentParser(description="Cost Allocation Query Tool")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -352,14 +352,65 @@ async def main():
     schema_parser = subparsers.add_parser("schema", help="Get database schema")
     schema_parser.add_argument("--json", action="store_true", help="Output as JSON")
 
+    # SQL command
+    sql_parser = subparsers.add_parser("sql", help="Execute SQL query")
+    sql_parser.add_argument("query", help="SQL query to execute")
+    sql_parser.add_argument("--json", action="store_true", help="Output as JSON")
+
+    # Query command
+    query_parser = subparsers.add_parser("query", help="Execute predefined query")
+    query_parser.add_argument(
+        "--type",
+        choices=["cost", "allocation", "trend"],
+        required=True,
+        help="Query type",
+    )
+    query_parser.add_argument("--year", help="Year (e.g., FY25, FY26)")
+    query_parser.add_argument("--scenario", help="Scenario (e.g., Actual, Budget1)")
+    query_parser.add_argument("--function", help="Function/Department")
+    query_parser.add_argument("--cost-text", help="Cost text filter")
+    query_parser.add_argument("--month", help="Month (e.g., Oct, Nov)")
+    query_parser.add_argument(
+        "--party-bl",
+        help="Business Line (BL) - used when CC not specified",
+    )
+    query_parser.add_argument(
+        "--party-cc",
+        help="Cost Center (CC) - takes priority over BL when both specified",
+    )
+    query_parser.add_argument("--json", action="store_true", help="Output as JSON")
+
+    args = parser.parse_args()
+
+    if not args.command:
+        parser.print_help()
+        sys.exit(1)
+
+    manager = CostAllocationManager()
+    await manager.connect()
+
+    try:
+        if args.command == "schema":
+            result = await manager.get_schema()
+        elif args.command == "sql":
+            result = await manager.execute_sql(args.query)
         elif args.command == "query":
-            # Dispatch to legacy methods
             if args.type == "cost":
+                if not all([args.year, args.scenario, args.function]):
+                    print("Error: --year, --scenario, --function required for cost query")
+                    sys.exit(1)
                 result = await manager.query_cost(
                     args.year, args.scenario, args.function, args.cost_text, args.month
                 )
             elif args.type == "allocation":
-                # Priority: CC takes precedence over BL (one-to-many relationship: BL contains multiple CCs)
+                if not all([args.year, args.scenario, args.function]):
+                    print("Error: --year, --scenario, --function required for allocation query")
+                    sys.exit(1)
+                if not args.party_bl and not args.party_cc:
+                    print("Error: --party-bl or --party-cc required")
+                    sys.exit(1)
+                
+                # Priority: CC takes precedence over BL (one-to-many relationship)
                 if args.party_cc:
                     # CC is more specific, use it as primary filter
                     result = await manager.query_allocation(
@@ -372,13 +423,48 @@ async def main():
                         args.month,
                         args.party_bl,  # Pass BL as additional context
                     )
-                elif args.party_bl:
-                    # Only BL specified, use it
+                else:
+                    # Only BL specified
                     result = await manager.query_allocation(
                         args.year,
                         args.scenario,
                         args.function,
                         "bl",
+                        args.party_bl,
+                        args.cost_text,
+                        args.month,
+                    )
+            elif args.type == "trend":
+                if not args.function:
+                    print("Error: --function required for trend query")
+                    sys.exit(1)
+                
+                # Priority: CC takes precedence over BL
+                party_type = None
+                party_value = None
+                if args.party_cc:
+                    party_type = "cc"
+                    party_value = args.party_cc
+                elif args.party_bl:
+                    party_type = "bl"
+                    party_value = args.party_bl
+                
+                result = await manager.query_trend(
+                    args.function,
+                    args.cost_text,
+                    party_type,
+                    party_value,
+                )
+
+        print(format_output(result, args.json or (args.command in ["schema", "sql"])))
+        sys.exit(0 if result.success else 1)
+
+    finally:
+        await manager.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
                         args.party_bl,
                         args.cost_text,
                         args.month,

@@ -1,3 +1,2 @@
-"""CountBot Desktop Backend"""
-
-__version__ = "0.1.0"
+"""Backend package"""
+from __future__ import annotations

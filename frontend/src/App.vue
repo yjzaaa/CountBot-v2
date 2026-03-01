@@ -7,10 +7,10 @@
     
     <!-- Skill Diff Modal -->
     <SkillDiffModal
-      v-model="skillDiff.isVisible"
-      :diff-data="skillDiff.diffData"
-      :is-editing="skillDiff.isEditing"
-      v-model:edited-content="skillDiff.editedContent"
+      v-model="skillDiff.isVisible.value"
+      :diff-data="skillDiff.diffData.value"
+      :is-editing="skillDiff.isEditing.value"
+      v-model:edited-content="skillDiff.editedContent.value"
       @confirm="skillDiff.handleConfirm"
       @reject="skillDiff.handleReject"
       @edit="skillDiff.startEdit"
@@ -42,6 +42,20 @@ const toastRef = ref()
 const showSecurityWarning = ref(false)
 provide('showSecurityWarning', showSecurityWarning)
 
+// ============ Skill Diff WebSocket ============
+const skillDiffWs = ref<WebSocket | null>(null)
+const skillDiffWsConnected = ref(false)
+
+// Skill Diff 状态管理
+const skillDiff = useSkillDiff((event: string, data: unknown) => {
+  // WebSocket 发送函数
+  if (skillDiffWs.value && skillDiffWs.value.readyState === WebSocket.OPEN) {
+    skillDiffWs.value.send(JSON.stringify({ event, data }))
+  }
+})
+
+
+
 onMounted(async () => {
   initTheme()
 
@@ -59,25 +73,18 @@ onMounted(async () => {
     // auth 接口不可用时不阻塞（可能是旧版本后端）
   }
   
-  // 连接 Skill Diff WebSocket
+  // 连接 Skill Diff WebSocket（在 skillDiff 定义之后调用）
   connectSkillDiffWebSocket()
   
   // 添加测试事件监听（用于 E2E 测试）
   window.addEventListener('test:show-skill-diff', ((e: CustomEvent) => {
-    skillDiff.handleDiffRequest(e.detail as SkillDiffData)
+    console.log('[SkillDiff] Test event received:', e.detail)
+    if (e.detail && e.detail.requestId) {
+      skillDiff.handleDiffRequest(e.detail as SkillDiffData)
+    } else {
+      console.error('[SkillDiff] Invalid test event data:', e.detail)
+    }
   }) as EventListener)
-})
-
-// ============ Skill Diff WebSocket ============
-const skillDiffWs = ref<WebSocket | null>(null)
-const skillDiffWsConnected = ref(false)
-
-// Skill Diff 状态管理
-const skillDiff = useSkillDiff((event: string, data: unknown) => {
-  // WebSocket 发送函数
-  if (skillDiffWs.value && skillDiffWs.value.readyState === WebSocket.OPEN) {
-    skillDiffWs.value.send(JSON.stringify({ event, data }))
-  }
 })
 
 function connectSkillDiffWebSocket() {
@@ -100,8 +107,15 @@ function connectSkillDiffWebSocket() {
       const message = JSON.parse(event.data)
       const { event: msgEvent, data } = message
       
+      console.log('[SkillDiff] WebSocket message received:', msgEvent, data)
+      
       if (msgEvent === 'skill:diff_request') {
-        // 收到 diff 请求
+        // 收到 diff 请求，验证数据完整性
+        if (!data || !data.requestId || !data.skillName || typeof data.skillName !== 'string' || data.skillName.trim() === '') {
+          console.error('[SkillDiff] Invalid diff request data:', data)
+          return
+        }
+        console.log('[SkillDiff] Processing diff request for skill:', data.skillName)
         skillDiff.handleDiffRequest(data as SkillDiffData)
       } else if (msgEvent === 'skill:diff_ack') {
         console.log('[SkillDiff] Response acknowledged:', data)

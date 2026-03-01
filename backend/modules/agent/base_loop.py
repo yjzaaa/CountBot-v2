@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Base Agent Loop - Agent 循环抽象基类
 
 提供 AgentLoop 和 NL2SQLLoop 共享的基础功能，包括：
@@ -12,7 +14,7 @@ import json
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, AsyncIterator, List, Dict, Optional
+from typing import Any, AsyncIterator, List, Dict, Optional, Union
 from dataclasses import dataclass, field
 
 from loguru import logger

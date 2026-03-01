@@ -1,4 +1,4 @@
-"""Skill Diff 组合式函数"""
+/** Skill Diff 组合式函数 */
 
 import { ref, computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
@@ -39,6 +39,20 @@ export function useSkillDiff(sendFn?: SendFn) {
   
   // 处理 WebSocket 消息
   const handleDiffRequest = (data: SkillDiffData) => {
+    // 验证数据完整性（包括空字符串检查）
+    if (!data || !data.requestId || !data.skillName || data.skillName.trim() === '') {
+      console.error('[useSkillDiff] Invalid diff request data:', data)
+      return
+    }
+    
+    console.log('[useSkillDiff] Received diff request:', {
+      requestId: data.requestId,
+      skillName: data.skillName,
+      author: data.author,
+      hasOldContent: !!data.oldContent,
+      hasNewContent: !!data.newContent
+    })
+    
     diffData.value = data
     editedContent.value = data.newContent
     isVisible.value = true
