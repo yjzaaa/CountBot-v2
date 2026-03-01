@@ -234,6 +234,13 @@ class CostAllocationManager:
                     for r in rows
                 ],
             }
+            return QueryResult(
+                success=True,
+                data=result_data,
+                message=f"Found {len(rows)} cost records",
+                query_type="cost",
+            )
+
     async def query_allocation(
         self,
         year: str,
