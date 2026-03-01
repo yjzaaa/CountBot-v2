@@ -61,6 +61,11 @@ onMounted(async () => {
   
   // 连接 Skill Diff WebSocket
   connectSkillDiffWebSocket()
+  
+  // 添加测试事件监听（用于 E2E 测试）
+  window.addEventListener('test:show-skill-diff', ((e: CustomEvent) => {
+    skillDiff.handleDiffRequest(e.detail as SkillDiffData)
+  }) as EventListener)
 })
 
 // ============ Skill Diff WebSocket ============
@@ -81,8 +86,12 @@ function connectSkillDiffWebSocket() {
   
   skillDiffWs.value = new WebSocket(wsUrl)
   
+  // 暴露 WebSocket 到全局（用于测试）
+  ;(window as any).__SKILL_DIFF_WS__ = skillDiffWs.value
+  
   skillDiffWs.value.onopen = () => {
     skillDiffWsConnected.value = true
+    ;(window as any).__SKILL_DIFF_WS_CONNECTED__ = true
     console.log('[SkillDiff] WebSocket connected')
   }
   
@@ -107,10 +116,12 @@ function connectSkillDiffWebSocket() {
   skillDiffWs.value.onerror = (error) => {
     console.error('[SkillDiff] WebSocket error:', error)
     skillDiffWsConnected.value = false
+    ;(window as any).__SKILL_DIFF_WS_CONNECTED__ = false
   }
   
   skillDiffWs.value.onclose = () => {
     skillDiffWsConnected.value = false
+    ;(window as any).__SKILL_DIFF_WS_CONNECTED__ = false
     console.log('[SkillDiff] WebSocket closed, reconnecting in 5s...')
     // 5秒后重连
     setTimeout(connectSkillDiffWebSocket, 5000)

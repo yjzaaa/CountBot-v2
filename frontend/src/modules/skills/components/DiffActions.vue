@@ -1,25 +1,25 @@
 <template>
-  <div class="diff-actions">
+  <div class="diff-actions" data-testid="diff-actions">
     <template v-if="!isEditing">
-      <Button variant="danger" @click="$emit('reject')">
+      <Button variant="danger" @click="$emit('reject')" data-testid="reject-btn">
         <Icon name="x" />
         {{ t('common.reject') }}
       </Button>
-      <Button variant="secondary" @click="$emit('edit')">
+      <Button variant="secondary" @click="$emit('edit')" data-testid="edit-btn">
         <Icon name="edit" />
         {{ t('common.edit') }}
       </Button>
-      <Button variant="primary" @click="$emit('confirm')">
+      <Button variant="primary" @click="$emit('confirm')" data-testid="confirm-btn">
         <Icon name="check" />
         {{ t('common.confirm') }}
       </Button>
     </template>
     
     <template v-else>
-      <Button variant="secondary" @click="$emit('cancel-edit')">
+      <Button variant="secondary" @click="$emit('cancel-edit')" data-testid="cancel-edit-btn">
         {{ t('common.cancel') }}
       </Button>
-      <Button variant="primary" @click="$emit('confirm')">
+      <Button variant="primary" @click="$emit('confirm')" data-testid="save-confirm-btn">
         <Icon name="check" />
         {{ t('common.saveAndConfirm') }}
       </Button>
