@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
 from backend.modules.agent.context import ContextBuilder
+from backend.modules.agent.base_loop import BaseAgentLoop
 from backend.modules.agent.loop import AgentLoop
+from backend.modules.agent.factory import create_agent_loop
 from backend.modules.agent.memory import MemoryStore
 from backend.modules.agent.skills import SkillsLoader
 from backend.modules.config.loader import config_loader
@@ -112,7 +114,7 @@ def get_global_subagent_manager():
     return _global_subagent_manager
 
 
-async def get_agent_loop(db: AsyncSession = Depends(get_db)) -> AgentLoop:
+async def get_agent_loop(db: AsyncSession = Depends(get_db)) -> BaseAgentLoop:
     """获取 AgentLoop 实例（依赖注入）"""
     global _global_subagent_manager
     
@@ -210,14 +212,15 @@ async def get_agent_loop(db: AsyncSession = Depends(get_db)) -> AgentLoop:
             memory_store=memory,
         )
         
-        # 创建 AgentLoop
-        agent_loop = AgentLoop(
+        # 创建 AgentLoop（根据启用的技能自动选择标准 Loop 或 NL2SQLLoop）
+        agent_loop = create_agent_loop(
             provider=provider,
             workspace=workspace,
             tools=tools,
             context_builder=context_builder,
             session_manager=session_manager,
             subagent_manager=_global_subagent_manager,
+            skills_loader=skills,  # 传入 skills_loader 以检测 cost_allocation
             model=config.model.model,
             max_iterations=config.model.max_iterations,
             max_retries=3,

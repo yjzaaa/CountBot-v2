@@ -182,6 +182,7 @@ async def lifespan(app: FastAPI):
         max_tokens=config.model.max_tokens,
         max_history_messages=config.persona.max_history_messages,
         memory_store=shared["memory"],
+        skills_loader=shared.get("skills"),
     )
     app.state.message_handler = message_handler
     logger.info("Message handler created")
@@ -392,7 +393,7 @@ from backend.ws.connection import handle_websocket
 @app.websocket("/ws/chat")
 async def websocket_endpoint(websocket: WebSocket):
     """WebSocket 聊天端点，复用共享组件"""
-    from backend.modules.agent.loop import AgentLoop
+    from backend.modules.agent.factory import create_agent_loop
     from backend.modules.providers.litellm_provider import LiteLLMProvider
     from backend.modules.providers.registry import get_provider_metadata
     from backend.modules.tools.setup import register_all_tools
@@ -472,12 +473,14 @@ async def websocket_endpoint(websocket: WebSocket):
         provider_id=provider_id,
     )
 
-    agent_loop = AgentLoop(
+    # 根据启用的技能选择合适的 Agent Loop
+    agent_loop = create_agent_loop(
         provider=provider,
         workspace=shared["workspace"],
         tools=tool_registry,
         context_builder=shared["context_builder"],
         subagent_manager=shared["subagent_manager"],
+        skills_loader=shared.get("skills"),  # 传入 skills_loader 以检测 cost_allocation
         model=config.model.model,
         max_iterations=config.model.max_iterations,
         temperature=config.model.temperature,

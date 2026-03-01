@@ -16,7 +16,7 @@ from backend.database import get_db_session_factory
 from backend.models.message import Message
 from backend.models.session import Session
 from backend.modules.agent.context import ContextBuilder
-from backend.modules.agent.loop import AgentLoop
+from backend.modules.agent.factory import create_agent_loop
 from backend.modules.agent.task_manager import CancellationToken
 from backend.modules.channels.base import InboundMessage, OutboundMessage
 from backend.modules.messaging.enterprise_queue import EnterpriseMessageQueue
@@ -69,6 +69,7 @@ class ChannelMessageHandler:
         max_tokens: int = 4096,
         max_history_messages: int = 50,
         memory_store=None,
+        skills_loader=None,
     ):
         self.bus = bus
         self.rate_limiter = rate_limiter
@@ -81,17 +82,20 @@ class ChannelMessageHandler:
         self._tool_params = dict(tool_params)
         self._subagent_manager = subagent_manager
         self._memory_store = memory_store
+        self._skills_loader = skills_loader
 
         self.tool_registry = register_all_tools(
             **self._tool_params, memory_store=memory_store
         )
 
-        self.agent_loop = AgentLoop(
+        # 根据启用的技能选择合适的 Agent Loop
+        self.agent_loop = create_agent_loop(
             provider=provider,
             workspace=workspace,
             tools=self.tool_registry,
             context_builder=self.context_builder,
             subagent_manager=subagent_manager,
+            skills_loader=skills_loader,
             model=model,
             max_iterations=max_iterations,
             temperature=temperature,

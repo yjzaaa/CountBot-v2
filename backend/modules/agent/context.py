@@ -61,6 +61,18 @@ class ContextBuilder:
             except Exception as e:
                 logger.warning(f"Failed to load skills: {e}")
         
+        # 强制注入全局反幻觉协议（位于 Prompt 末尾，权重最高）
+        parts.append("""# 全局强制协议 (GLOBAL MANDATORY PROTOCOL)
+
+**CRITICAL: ANTI-HALLUCINATION ENFORCEMENT**
+
+1.  **禁止猜测**: 对于任何涉及数据查询（如成本、分摊、数据库记录）的问题，**必须**调用工具获取真实数据。
+2.  **工具优先**: 在回答之前，**必须**先执行 `exec` 或其他相关工具。
+3.  **无数据即无知**: 如果工具执行失败或未返回数据，必须明确告知用户“无法获取数据”，**严禁**编造数字或结果。
+4.  **禁止模拟**: 严禁在回复中假装执行了命令（例如说“我执行了...结果是...”），除非你**真的**调用了工具并收到了系统返回的输出。
+
+**违反上述协议将被视为严重系统错误。**""")
+
         system_prompt = "\n\n---\n\n".join(parts)
         logger.debug(f"System prompt built: {len(system_prompt)} characters")
         
